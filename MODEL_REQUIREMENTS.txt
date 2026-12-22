@@ -1,0 +1,25 @@
+VOICE CLONING MODEL REQUIREMENTS
+================================
+
+Before implementing the UwasuVoiceCloningEngine interface, select a model
+whose license and technical documentation explicitly permit the intended use.
+
+Verify all of the following:
+
+1. Android ARM64 support.
+2. Android 10 compatibility, or a documented lower API requirement.
+3. Offline inference with no remote API.
+4. Required RAM and storage fit the target device.
+5. Reference-audio voice conditioning (not merely a fixed speaker voice).
+6. Supported languages, including Hausa if required.
+7. Required audio sample rate, codec, and duration.
+8. Model license and redistribution terms.
+9. Inference runtime availability for Android.
+10. Measured synthesis speed on the target phone.
+
+The known target device is Redmi 8A / Android 10. It may not have sufficient
+memory or compute for many modern cloning models. Test a small model before
+promising real-time synthesis.
+
+This package intentionally does not choose an unverified runtime or include
+model weights.
