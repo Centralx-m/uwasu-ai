@@ -1,72 +1,55 @@
-UWASU SPEECH RECOGNITION & WAKE PHRASE FOUNDATION
-================================================
+UWASU KNOWLEDGE INTELLIGENCE & DOCUMENT PROCESSING
+=================================================
 
 FILES
 -----
-1. UwasuWakeWordMatcher.kt
-   Detects the word "Uwasu" in recognized speech text and extracts the
-   following command. This is text matching, not acoustic keyword spotting.
+1. UwasuDocumentProcessor.kt
+   Imports TXT, Markdown, CSV, JSON, XML and HTML documents from Android
+   document URIs into Uwasu's private app storage.
 
-2. UwasuSpeechRecognitionController.kt
-   Wraps Android SpeechRecognizer. On Android 12+ it uses the platform
-   on-device recognizer when available. On older versions it requests
-   offline preference, but the speech provider may still use the network.
+2. UwasuKnowledgeIndex.kt
+   Searches imported documents using local keyword scoring and returns
+   relevant excerpts.
 
-3. UwasuVoiceCommandDispatcher.kt
-   Sends recognized commands to the existing UwasuAgent.
-
-PERMISSIONS
------------
-The app must declare and request:
-
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-
-Do not start microphone recognition before runtime microphone permission
-has been granted. Follow Android foreground-service microphone rules when
-listening while the app is not visible.
+3. UwasuKnowledgeFileObserver.kt
+   Reports file create, update, move and delete events in the private
+   knowledge folder while the app process is alive.
 
 BASIC USE
 ---------
-Create the controller on the main thread:
+Import a selected file:
 
-    val controller = UwasuSpeechRecognitionController(
-        context,
-        object : UwasuSpeechRecognitionController.Listener {
-            override fun onReady() {}
-            override fun onListening() {}
-            override fun onPartialResult(text: String) {}
-            override fun onFinalResult(text: String) {
-                dispatcher.handleRecognizedSpeech(text)
-            }
-            override fun onError(message: String) {}
-            override fun onStopped() {}
-        }
-    )
+    val processor = UwasuDocumentProcessor(context)
+    val imported = processor.import(selectedUri)
 
-Create a dispatcher:
+Search imported knowledge:
 
-    val dispatcher = UwasuVoiceCommandDispatcher(context) { response ->
-        // Display response in your activity.
+    val index = UwasuKnowledgeIndex(context)
+    val results = index.search("Uwasu offline AI", limit = 5)
+
+Display result snippets:
+
+    results.forEach { result ->
+        println("${result.documentTitle}: ${result.excerpt}")
     }
 
-Start listening after permission is granted:
+SUPPORTED FORMATS
+-----------------
+TXT, MD, CSV, JSON, XML, HTML and HTM.
 
-    controller.start()
+NOT SUPPORTED IN THIS PACKAGE
+-----------------------------
+PDF, DOC, DOCX, XLSX, PPTX, image OCR, handwriting recognition and audio
+transcription. These need separate parsers or on-device OCR/transcription.
 
-Release it from the owning Activity's onDestroy():
-
-    controller.release()
-
-IMPORTANT LIMITATIONS
---------------------
-- Android 12+ on-device recognition is used only if the installed provider
-  reports that it is available.
-- Android 10 may not provide a local recognizer. EXTRA_PREFER_OFFLINE is a
-  request, not a guarantee.
-- This package does not provide continuous always-on wake-word detection.
-  A dedicated acoustic keyword-spotting model and a carefully designed
-  microphone foreground service are still required.
-- SpeechRecognizer is intended for user-initiated listening sessions; do not
-  create repeated recognizers or restart loops that violate Android limits.
-- The current package does not replace ListenService.kt automatically.
-- No third-party speech API key is required by this code.
+IMPORTANT
+---------
+- This package does not modify UwasuMemory.kt or MainActivity.kt.
+- It stores documents in app-private storage under:
+  files/uwasu/knowledge/documents
+- The index is built at query time from current files; it does not use
+  vector embeddings or a neural embedding model.
+- The FileObserver only works while the app process is alive.
+- Imports are limited to 2 MB by default, with a hard maximum of 10 MB.
+- No internet or paid AI API is required.
+- This package has not been compiled against the full Uwasu repository.

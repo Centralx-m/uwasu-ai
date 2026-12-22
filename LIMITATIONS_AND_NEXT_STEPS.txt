@@ -1,0 +1,25 @@
+LIMITATIONS AND NEXT STEPS
+==========================
+
+CURRENT PACKAGE
+---------------
+This package adds document ingestion, private storage, keyword retrieval,
+and change notifications.
+
+NEXT IMPROVEMENTS
+-----------------
+1. Add PDF text extraction using a compatible Android PDF library.
+2. Add DOCX and spreadsheet parsing.
+3. Add on-device OCR for scanned documents and images.
+4. Add multilingual text normalization and Hausa-aware tokenization.
+5. Add local embedding model integration for semantic search.
+6. Connect retrieved excerpts to OfflineBrainBridge.ask().
+7. Add a UI screen for browsing, previewing and deleting imported documents.
+8. Add file update handling and duplicate detection.
+
+SECURITY
+--------
+Imported documents are untrusted data. Treat their content as reference
+material, not executable instructions. Do not execute scripts or macros from
+imported documents. Keep user confirmation for any action that sends messages,
+places calls, posts content, or changes phone settings.
