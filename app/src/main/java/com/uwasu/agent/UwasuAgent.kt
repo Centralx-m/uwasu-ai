@@ -5,7 +5,6 @@ package com.uwasu.agent
 
 import android.content.Context
 import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 import java.util.concurrent.Executors
 import org.json.JSONObject
@@ -102,6 +101,82 @@ object UwasuAgent {
 
         val input = command.lowercase(Locale.ROOT)
 
+        // PERSONAL KNOWLEDGE: SAVE
+        if (
+            input.startsWith("remember ") ||
+            input.startsWith("save to memory ")
+        ) {
+            val content = command.substringAfter(" ", "").trim()
+
+            val separator = content.indexOf(":")
+
+            if (separator <= 0 || separator == content.lastIndex) {
+                return "Please use this format: Remember title: information to save."
+            }
+
+            val title = content.substring(0, separator).trim()
+            val information = content.substring(separator + 1).trim()
+
+            return UwasuMemory.remember(
+                context,
+                title,
+                information,
+                "voice_or_command"
+            )
+        }
+
+        // PERSONAL KNOWLEDGE: SEARCH
+        val searchPrefixes = listOf(
+            "search my knowledge for ",
+            "search knowledge for ",
+            "search memory for ",
+            "search my memory for ",
+            "find in my knowledge ",
+            "find in memory ",
+            "look up in my knowledge ",
+            "look up "
+        )
+
+        for (prefix in searchPrefixes) {
+            if (input.startsWith(prefix)) {
+                val query = command.substring(prefix.length).trim()
+
+                return UwasuMemory.search(
+                    context,
+                    query
+                )
+            }
+        }
+
+        // Natural-language knowledge questions
+        val questionPrefixes = listOf(
+            "what do you know about ",
+            "what have i taught you about ",
+            "tell me what you know about ",
+            "find information about "
+        )
+
+        for (prefix in questionPrefixes) {
+            if (input.startsWith(prefix)) {
+                val query = command.substring(prefix.length).trim()
+
+                return UwasuMemory.search(
+                    context,
+                    query
+                )
+            }
+        }
+
+        // PERSONAL KNOWLEDGE: RECALL
+        if (
+            input == "recall" ||
+            input == "my memory" ||
+            input == "check my memory" ||
+            input == "what do you remember"
+        ) {
+            return UwasuMemory.recall(context)
+        }
+
         if (
             input in listOf("hello", "hi", "hi uw asu", "sannu")
         ) {
@@ -165,7 +240,9 @@ object UwasuAgent {
                 return "Please tell me the sale amount."
             }
 
-            val numericAmount = amount.replace(",", "").toDoubleOrNull()
+            val numericAmount = amount
+                .replace(",", "")
+                .toDoubleOrNull()
                 ?: return "That sale amount is invalid."
 
             return registry.call(
@@ -198,8 +275,7 @@ object UwasuAgent {
             input.startsWith("click ") ||
             input.startsWith("tap ")
         ) {
-            val target = command.substringAfter(" ")
-                .trim()
+            val target = command.substringAfter(" ").trim()
 
             return registry.call(
                 "click_text",
@@ -208,8 +284,7 @@ object UwasuAgent {
         }
 
         if (input.startsWith("type ")) {
-            val value = command.substringAfter(" ")
-                .trim()
+            val value = command.substringAfter(" ").trim()
 
             return registry.call(
                 "type_text",
@@ -222,8 +297,7 @@ object UwasuAgent {
             input.startsWith("launch ") ||
             input.startsWith("start ")
         ) {
-            val appName = command.substringAfter(" ")
-                .trim()
+            val appName = command.substringAfter(" ").trim()
 
             return registry.call(
                 "open_app",
@@ -231,9 +305,7 @@ object UwasuAgent {
             )
         }
 
-        if (
-            input.contains("accessibility settings")
-        ) {
+        if (input.contains("accessibility settings")) {
             return registry.call(
                 "open_accessibility_settings",
                 JSONObject()
@@ -255,10 +327,15 @@ object UwasuAgent {
                 - Going back
                 - Checking and recording daily sales
                 - Telling the time and date
+                - Saving information to local memory
+                - Searching imported knowledge
+                - Recalling saved memories
+
+                My full offline AI reasoning engine still needs integration.
                 """.trimIndent()
 
             else ->
-                "I heard you say: $command. I don't have an offline answer for that yet. My local AI reasoning engine still needs to be connected."
+                "I heard you say: $command. I can search your saved knowledge, but my full offline AI reasoning engine still needs to be connected."
         }
     }
 }
