@@ -1,25 +1,80 @@
+
+// app/src/main/AndroidManifest.xml
+
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+
+    <!-- Microphone and voice features -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Internet access for optional browsing and online features -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Foreground listening service -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+
+    <!-- Notifications on supported Android versions -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Phone contacts, when the user enables contact features -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
     <queries>
-    <intent><action android:name="android.speech.RecognitionService"/></intent>
-    <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
-    <intent>
-        <action android:name="android.intent.action.MAIN"/>
-        <category android:name="android.intent.category.LAUNCHER"/>
-    </intent>
+
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+
     </queries>
-    <application android:label="Uwasu" android:allowBackup="false"
+
+    <application
+        android:label="Uwasu"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.DeviceDefault">
-        <activity android:name=".MainActivity" android:exported="true">
+
+        <!-- Main Uwasu dashboard -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+
             <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
         </activity>
-        <service android:name=".UwasuAccessibilityService" android:exported="false"
+
+        <!-- Personal voice profile and recording screen -->
+        <activity
+            android:name=".UwasuVoiceProfileActivity"
+            android:exported="false" />
+
+        <!-- Accessibility service -->
+        <service
+            android:name=".UwasuAccessibilityService"
+            android:exported="false"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_service_config"/>
+
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+
         </service>
+
     </application>
+
 </manifest>
