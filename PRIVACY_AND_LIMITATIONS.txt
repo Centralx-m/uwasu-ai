@@ -1,0 +1,22 @@
+PRIVACY, SAFETY & DEVICE NOTES
+
+- Notification access is powerful. It may expose private messages, OTPs, financial alerts,
+  and other sensitive information. Explain this clearly before directing the user to Settings.
+- Access is off until the user explicitly enables the listener in Android Settings.
+- This implementation stores at most 100 short notification entries in app-private
+  SharedPreferences. It does not transmit data to a server.
+- It does not automatically click, dismiss, reply to, or send messages from notifications.
+- Some apps hide notification text, use grouped notifications, or provide only partial text.
+- Android may disconnect and reconnect notification listeners; do not assume every event
+  is captured. This package does not implement a persistent always-on guarantee.
+- Clearing the local history does not clear notifications from the Android notification shade.
+- Do not read or speak notification contents aloud unless the user requests it; consider
+  hiding sensitive previews on shared screens.
+- Before release, add a user-facing privacy explanation, a clear-history control, and
+  test on the target Android versions.
+- No external AI API, paid API key, or model download is required by this package.
+
+Compatibility
+- Written for the existing Kotlin Android project (namespace com.uwasu.agent).
+- Not compiled against the complete Uwasu project in this environment.
+- Android API and OEM behaviour can vary; verify on the target device.

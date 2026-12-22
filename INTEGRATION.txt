@@ -1,32 +1,38 @@
-UWASU PHONE CONTROL & PERMISSIONS — INTEGRATION
+UWASU — NOTIFICATION ACCESS & MANAGEMENT
 
-Package:
-  app/src/main/java/com/uwasu/agent/phone/
+Files
+- UwasuNotificationEntry.kt
+- UwasuNotificationStore.kt
+- UwasuNotificationListenerService.kt
+- UwasuNotificationAccess.kt
+- UwasuNotificationManager.kt
 
-1. Add AndroidX Core if not already present:
-   implementation("androidx.core:core-ktx:<your-compatible-version>")
+1) Add this service inside the <application> element in app/src/main/AndroidManifest.xml:
 
-2. Add only the permission you actually need to AndroidManifest.xml:
-   <uses-permission android:name="android.permission.READ_CONTACTS" />
+<service
+    android:name=".UwasuNotificationListenerService"
+    android:label="Uwasu notification access"
+    android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+    android:exported="true">
+    <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+    </intent-filter>
+</service>
 
-   Optional call-log access is intentionally not implemented in this package.
-   Do not add READ_SMS, SEND_SMS, CALL_PHONE, or broad storage permissions
-   just to use the supplied safe dialer/SMS composer flows.
+2) Ask the user to enable access from a clearly labelled UI control:
+   UwasuNotificationManager.openAccessSettings(context)
 
-3. Request READ_CONTACTS at runtime from an Activity using the Activity
-   Result API. Explain why it is needed and handle denial. Then call:
-   UwasuContactsManager(this).search("name")
+3) Check access:
+   UwasuNotificationManager.accessEnabled(context)
 
-4. Examples:
-   UwasuPhoneController.openDialer(this, "+234...")
-   UwasuPhoneController.composeSms(this, "+234...", "Hello")
-   UwasuPhoneController.openWebPage(this, "example.com")
-   UwasuAppController(this).launch("com.example.app")
-   UwasuPhoneActionRouter(this).handle("sms", "+234...", "Hello")
+4) Read recent locally stored notifications only after the user asks:
+   UwasuNotificationManager.formatRecent(context, 10)
 
-5. This package does not automatically read/write every phone app, messages,
-   social-media account, or notification. Android permissions, default-app
-   roles, app sandboxing, and each service's API rules apply.
+5) Clear stored notification history:
+   UwasuNotificationManager.clearHistory(context)
 
-6. Before merging, check package names and AndroidX versions in the existing
-   project. This package has not been compiled against the full Uwasu project.
+No runtime permission dialog is used for notification listener access. Android requires the
+user to enable the special access manually in Settings. The user can revoke it at any time.
+
+This package is intentionally separate from MainActivity and UwasuAgent so it can be
+integrated without replacing existing project files. Add the manifest service entry manually.
