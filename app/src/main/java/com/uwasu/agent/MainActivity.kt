@@ -156,7 +156,7 @@ class MainActivity : Activity() {
 
         content.addView(quick)
 
-        // Voice profile shortcut
+        // Personal voice profile
         val voiceCard = card()
 
         voiceCard.addView(
@@ -165,7 +165,7 @@ class MainActivity : Activity() {
 
         voiceCard.addView(
             text(
-                "Create and manage your authorized voice samples locally on this device.",
+                "Manage your authorized voice recordings stored locally on this device.",
                 12f,
                 muted
             ).apply {
@@ -176,7 +176,6 @@ class MainActivity : Activity() {
         voiceCard.addView(
             Button(this).apply {
                 text = "OPEN VOICE PROFILE"
-
                 setOnClickListener {
                     openVoiceProfile()
                 }
@@ -187,6 +186,48 @@ class MainActivity : Activity() {
             voiceCard,
             LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = dp(14)
+            }
+        )
+
+        // Offline voice model manager
+        val modelCard = card()
+
+        modelCard.addView(
+            text("OFFLINE VOICE MODEL", 13f, cyan, true)
+        )
+
+        modelCard.addView(
+            text(
+                "Import and manage local speech-model files. No external AI API required.",
+                12f,
+                muted
+            ).apply {
+                setPadding(0, dp(8), 0, dp(12))
+            }
+        )
+
+        modelCard.addView(
+            Button(this).apply {
+                text = "IMPORT VOICE MODEL"
+                setOnClickListener {
+                    openVoiceModelImporter()
+                }
+            }
+        )
+
+        modelCard.addView(
+            Button(this).apply {
+                text = "CHECK MODEL STATUS"
+                setOnClickListener {
+                    showVoiceModelStatus()
+                }
+            }
+        )
+
+        content.addView(
+            modelCard,
+            LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(12)
             }
         )
 
@@ -290,7 +331,8 @@ class MainActivity : Activity() {
 
         handler.post(object : Runnable {
             override fun run() {
-                val currentMode = UwasuState.effective(listeningEnabled)
+                val currentMode =
+                    UwasuState.effective(listeningEnabled)
 
                 orb.mode = currentMode
 
@@ -323,6 +365,28 @@ class MainActivity : Activity() {
         startActivity(
             Intent(this, UwasuVoiceProfileActivity::class.java)
         )
+    }
+
+    private fun openVoiceModelImporter() {
+        startActivity(
+            Intent(this, UwasuVoiceModelImportActivity::class.java)
+        )
+    }
+
+    private fun showVoiceModelStatus() {
+        val info = UwasuVoiceModelManager(this).inspect()
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Uwasu Voice Model")
+            .setMessage(
+                "Status: ${info.status}\n\n" +
+                "${info.message}\n\n" +
+                "Model: ${info.name}\n" +
+                "Version: ${info.version}\n" +
+                "Size: ${info.modelSizeBytes / (1024 * 1024)} MB"
+            )
+            .setPositiveButton("OK", null)
+            .show()
     }
 
     private fun text(
@@ -414,7 +478,8 @@ class MainActivity : Activity() {
 
         if (
             needed.any {
-                checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
+                checkSelfPermission(it) !=
+                    PackageManager.PERMISSION_GRANTED
             }
         ) {
             requestPermissions(needed.toTypedArray(), 3)
@@ -432,7 +497,8 @@ class MainActivity : Activity() {
                 startService(service)
             }
 
-            output.text = "Wake-word listening enabled. Say Uwasu."
+            output.text =
+                "Wake-word listening enabled. Say Uwasu."
         } else {
             stopService(service)
             output.text = "Wake-word listening paused."
@@ -443,7 +509,7 @@ class MainActivity : Activity() {
     private fun listenOnce() {
         if (
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
-            PackageManager.PERMISSION_GRANTED
+                PackageManager.PERMISSION_GRANTED
         ) {
             requestPermissions(
                 arrayOf(Manifest.permission.RECORD_AUDIO),
@@ -453,7 +519,8 @@ class MainActivity : Activity() {
         }
 
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            output.text = "Speech recognition is unavailable on this device."
+            output.text =
+                "Speech recognition is unavailable on this device."
             return
         }
 
@@ -477,13 +544,15 @@ class MainActivity : Activity() {
                     if (!heard.isNullOrBlank()) {
                         runCommand(heard)
                     } else {
-                        output.text = "I did not hear anything. Try again."
+                        output.text =
+                            "I did not hear anything. Try again."
                     }
                 }
 
                 override fun onError(error: Int) {
                     UwasuState.set("idle", "")
-                    output.text = "Voice input error. Please try again."
+                    output.text =
+                        "Voice input error. Please try again."
                 }
 
                 override fun onBeginningOfSpeech() {}
@@ -533,7 +602,7 @@ class MainActivity : Activity() {
         )
 
         wrap.addView(
-            text("Phone permissions", 12f, muted).apply {
+            text("Voice management", 12f, muted).apply {
                 setPadding(0, dp(18), 0, dp(6))
             }
         )
@@ -543,6 +612,24 @@ class MainActivity : Activity() {
                 text = "Open voice profile"
                 setOnClickListener {
                     openVoiceProfile()
+                }
+            }
+        )
+
+        wrap.addView(
+            Button(this).apply {
+                text = "Import voice model"
+                setOnClickListener {
+                    openVoiceModelImporter()
+                }
+            }
+        )
+
+        wrap.addView(
+            Button(this).apply {
+                text = "Check voice model status"
+                setOnClickListener {
+                    showVoiceModelStatus()
                 }
             }
         )
@@ -565,9 +652,11 @@ class MainActivity : Activity() {
                     val intent = Intent(
                         Settings.ACTION_APPLICATION_DETAILS_SETTINGS
                     )
+
                     intent.data = android.net.Uri.parse(
                         "package:$packageName"
                     )
+
                     startActivity(intent)
                 }
             }
