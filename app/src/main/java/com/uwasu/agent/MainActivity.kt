@@ -28,7 +28,6 @@ class MainActivity : Activity() {
     private lateinit var output: TextView
     private lateinit var status: TextView
     private lateinit var orb: OrbView
-    private lateinit var modeLabel: TextView
     private lateinit var commandInput: EditText
 
     private var recognizer: SpeechRecognizer? = null
@@ -36,13 +35,13 @@ class MainActivity : Activity() {
 
     private val handler = Handler(Looper.getMainLooper())
 
-    private fun dp(n: Int): Int =
-        (n * resources.displayMetrics.density).toInt()
-
     private val bg = 0xFF070B18.toInt()
     private val panel = 0xFF111A30.toInt()
     private val cyan = 0xFF55E7FF.toInt()
     private val muted = 0xFF9BAAC6.toInt()
+
+    private fun dp(n: Int): Int =
+        (n * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,10 +68,7 @@ class MainActivity : Activity() {
         brand.addView(text("U W A S U", 21f, Color.WHITE, true))
         brand.addView(text("PERSONAL AI COMPANION", 9f, muted, true))
 
-        top.addView(
-            brand,
-            LinearLayout.LayoutParams(0, -2, 1f)
-        )
+        top.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
 
         val gear = text("⚙", 26f, cyan, true).apply {
             gravity = Gravity.CENTER
@@ -118,7 +114,7 @@ class MainActivity : Activity() {
 
         hero.addView(status)
 
-        modeLabel = text(
+        val modeLabel = text(
             "LOCAL OFFLINE COMMAND MODE",
             9f,
             cyan,
@@ -131,28 +127,28 @@ class MainActivity : Activity() {
         hero.addView(modeLabel)
         content.addView(hero)
 
+        // Quick actions
         val quick = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            weightSum = 3f
         }
 
         quick.addView(
-            quickButton("VOICE", "Speak", "voice") {
+            quickButton("VOICE", "Speak", "◉") {
                 listenOnce()
             },
             weighted()
         )
 
         quick.addView(
-            quickButton("MEMORY", "Recall", "memory") {
+            quickButton("MEMORY", "Recall", "◈") {
                 runCommand("recall")
             },
             weighted()
         )
 
         quick.addView(
-            quickButton("TOOLS", "Phone", "tools") {
+            quickButton("TOOLS", "Phone", "⌘") {
                 showSettings()
             },
             weighted()
@@ -160,6 +156,41 @@ class MainActivity : Activity() {
 
         content.addView(quick)
 
+        // Voice profile shortcut
+        val voiceCard = card()
+
+        voiceCard.addView(
+            text("PERSONAL VOICE CLONING", 13f, cyan, true)
+        )
+
+        voiceCard.addView(
+            text(
+                "Create and manage your authorized voice samples locally on this device.",
+                12f,
+                muted
+            ).apply {
+                setPadding(0, dp(8), 0, dp(12))
+            }
+        )
+
+        voiceCard.addView(
+            Button(this).apply {
+                text = "OPEN VOICE PROFILE"
+
+                setOnClickListener {
+                    openVoiceProfile()
+                }
+            }
+        )
+
+        content.addView(
+            voiceCard,
+            LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(14)
+            }
+        )
+
+        // Conversation
         val responseCard = card()
 
         responseCard.addView(
@@ -170,10 +201,10 @@ class MainActivity : Activity() {
             "Hello. I'm Uwasu. You can speak to me or type a command below.\n\nSannu! Zan iya taimaka maka.",
             14f,
             0xFFE5ECFA.toInt()
-        )
-
-        output.setPadding(0, dp(10), 0, dp(4))
-        output.minHeight = dp(84)
+        ).apply {
+            setPadding(0, dp(10), 0, dp(4))
+            minHeight = dp(84)
+        }
 
         responseCard.addView(output)
 
@@ -201,7 +232,7 @@ class MainActivity : Activity() {
             setSingleLine(false)
             maxLines = 3
             inputType = InputType.TYPE_CLASS_TEXT or
-                    InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setPadding(dp(8), dp(8), dp(8), dp(8))
         }
 
@@ -237,18 +268,19 @@ class MainActivity : Activity() {
             }
         )
 
-        val footer = text(
-            "Uwasu local command mode. No external AI API key required.",
-            10f,
-            muted
-        ).apply {
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(14), dp(8), 0)
-        }
-
-        content.addView(footer)
+        content.addView(
+            text(
+                "Uwasu local command mode. No external AI API key required.",
+                10f,
+                muted
+            ).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(8), dp(14), dp(8), 0)
+            }
+        )
 
         scroll.addView(content)
+
         root.addView(
             scroll,
             LinearLayout.LayoutParams(-1, 0, 1f)
@@ -256,7 +288,6 @@ class MainActivity : Activity() {
 
         setContentView(root)
 
-        // Update the assistant animation and status.
         handler.post(object : Runnable {
             override fun run() {
                 val currentMode = UwasuState.effective(listeningEnabled)
@@ -286,6 +317,12 @@ class MainActivity : Activity() {
                 handler.postDelayed(this, 250)
             }
         })
+    }
+
+    private fun openVoiceProfile() {
+        startActivity(
+            Intent(this, UwasuVoiceProfileActivity::class.java)
+        )
     }
 
     private fun text(
@@ -336,7 +373,7 @@ class MainActivity : Activity() {
     private fun quickButton(
         tag: String,
         title: String,
-        icon: String,
+        symbol: String,
         action: () -> Unit
     ): LinearLayout {
         return LinearLayout(this).apply {
@@ -349,19 +386,7 @@ class MainActivity : Activity() {
 
             setOnClickListener { action() }
 
-            addView(
-                text(
-                    when (icon) {
-                        "voice" -> "◉"
-                        "memory" -> "◈"
-                        else -> "⌘"
-                    },
-                    22f,
-                    cyan,
-                    true
-                )
-            )
-
+            addView(text(symbol, 22f, cyan, true))
             addView(text(title, 12f, Color.WHITE, true))
             addView(text(tag, 8f, muted, true))
         }
@@ -433,7 +458,6 @@ class MainActivity : Activity() {
         }
 
         recognizer?.destroy()
-
         recognizer = SpeechRecognizer.createSpeechRecognizer(this)
 
         recognizer?.setRecognitionListener(
@@ -495,11 +519,7 @@ class MainActivity : Activity() {
         )
 
         wrap.addView(
-            text(
-                "AI engine",
-                12f,
-                muted
-            ).apply {
+            text("AI engine", 12f, muted).apply {
                 setPadding(0, dp(16), 0, dp(6))
             }
         )
@@ -513,19 +533,23 @@ class MainActivity : Activity() {
         )
 
         wrap.addView(
-            text(
-                "Phone permissions",
-                12f,
-                muted
-            ).apply {
+            text("Phone permissions", 12f, muted).apply {
                 setPadding(0, dp(18), 0, dp(6))
             }
         )
 
         wrap.addView(
             Button(this).apply {
-                text = "Enable accessibility tools"
+                text = "Open voice profile"
+                setOnClickListener {
+                    openVoiceProfile()
+                }
+            }
+        )
 
+        wrap.addView(
+            Button(this).apply {
+                text = "Enable accessibility tools"
                 setOnClickListener {
                     startActivity(
                         Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
@@ -537,7 +561,6 @@ class MainActivity : Activity() {
         wrap.addView(
             Button(this).apply {
                 text = "App permissions"
-
                 setOnClickListener {
                     val intent = Intent(
                         Settings.ACTION_APPLICATION_DETAILS_SETTINGS
