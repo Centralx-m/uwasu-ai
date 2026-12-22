@@ -1,0 +1,37 @@
+SUPPORTED FORMATS & LIMITS
+
+Supported extensions:
+- .txt
+- .md
+- .csv
+- .json
+- .xml
+- .html / .htm
+
+Limits per sync:
+- Up to 300 files per run.
+- Up to 1.5 MB per file.
+- Folder recursion depth up to 8.
+- UTF-8 text decoding.
+
+Not supported in this package:
+- PDF text extraction
+- DOCX, XLSX, PPTX
+- OCR for scanned images
+- Audio/video transcription
+- Semantic embeddings or model fine-tuning
+
+This is document ingestion and keyword-memory indexing, not model training. It lets Uwasu
+retrieve user-provided information through the existing UwasuMemory implementation.
+
+Privacy:
+- The user explicitly chooses a folder.
+- Files are read locally through Android's content resolver.
+- No network requests or external AI APIs are used.
+- The selected folder URI and content hashes are stored in app-private preferences.
+- Removing the folder permission in Android settings can make later sync fail.
+- The user should be able to change the folder and clear Uwasu's knowledge store separately.
+
+Validation:
+- Source package has not been compiled against the complete Uwasu repository.
+- Verify integration with the exact UwasuMemory.kt signature and test on the target device.

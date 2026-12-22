@@ -1,38 +1,39 @@
-UWASU — NOTIFICATION ACCESS & MANAGEMENT
+UWASU — FILE INTELLIGENCE & AUTOMATIC KNOWLEDGE LEARNING
+
+What this package adds
+- User-selected folder access using Android's Storage Access Framework.
+- Persistent read permission for the selected folder.
+- Recursive indexing of supported text-like files.
+- Re-imports only files whose content hash has changed.
+- Stores extracted content in the existing UwasuMemory knowledge store.
 
 Files
-- UwasuNotificationEntry.kt
-- UwasuNotificationStore.kt
-- UwasuNotificationListenerService.kt
-- UwasuNotificationAccess.kt
-- UwasuNotificationManager.kt
+- UwasuKnowledgeFolderAccess.kt
+- UwasuKnowledgeAutoSync.kt
+- UwasuKnowledgeSyncController.kt
 
-1) Add this service inside the <application> element in app/src/main/AndroidManifest.xml:
+Integrate with an Activity
+1. Launch the folder picker:
+   startActivityForResult(
+       UwasuKnowledgeFolderAccess.createFolderPicker(),
+       UwasuKnowledgeFolderAccess.REQUEST_KNOWLEDGE_FOLDER
+   )
 
-<service
-    android:name=".UwasuNotificationListenerService"
-    android:label="Uwasu notification access"
-    android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
-    android:exported="true">
-    <intent-filter>
-        <action android:name="android.service.notification.NotificationListenerService" />
-    </intent-filter>
-</service>
+2. In the matching result callback, when result is RESULT_OK:
+   val report = UwasuKnowledgeSyncController.acceptFolder(this, data)
+   report?.let { android.util.Log.i("Uwasu", it.message) }
 
-2) Ask the user to enable access from a clearly labelled UI control:
-   UwasuNotificationManager.openAccessSettings(context)
+3. Add a visible "Sync knowledge folder" action:
+   val report = UwasuKnowledgeAutoSync.syncSavedFolder(this)
 
-3) Check access:
-   UwasuNotificationManager.accessEnabled(context)
+4. Show report.message to the user.
 
-4) Read recent locally stored notifications only after the user asks:
-   UwasuNotificationManager.formatRecent(context, 10)
+This package expects the existing method:
+UwasuMemory.remember(context, title, content, source)
 
-5) Clear stored notification history:
-   UwasuNotificationManager.clearHistory(context)
+It does not replace UwasuMemory, MainActivity, or any existing project file.
 
-No runtime permission dialog is used for notification listener access. Android requires the
-user to enable the special access manually in Settings. The user can revoke it at any time.
-
-This package is intentionally separate from MainActivity and UwasuAgent so it can be
-integrated without replacing existing project files. Add the manifest service entry manually.
+Important: Android does not allow an app to silently scan all phone storage. The user chooses
+the folder, and Uwasu can read only within the granted folder scope. Sync is triggered when
+the user selects the folder, opens the app, or taps the sync action. To run scheduled sync,
+add a separately configured WorkManager job and the WorkManager dependency.
