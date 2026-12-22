@@ -1,0 +1,14 @@
+LIMITATIONS & TESTING
+
+- The package uses Android AlarmManager and AndroidX NotificationCompat.
+- Android 13+ may require the POST_NOTIFICATIONS runtime permission before notifications
+  can be shown. Request it from a user-visible Activity on those versions.
+- Alarms scheduled with setAndAllowWhileIdle are inexact; Android may delay them due to
+  Doze, battery optimization, or OEM background restrictions.
+- Daily repeat is rescheduled approximately 24 hours after delivery; it is not a strict
+  wall-clock recurrence across daylight-saving/time-zone changes.
+- Reboot persistence is not included. Alarms may need to be recreated after device restart.
+- Exact-alarm APIs and permissions are intentionally not requested by this package.
+- The manifest receiver and AndroidX Core dependency must be integrated.
+- This package has not been compiled or tested against the complete Uwasu repository.
+- No paid AI API or network service is used.

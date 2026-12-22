@@ -1,39 +1,38 @@
-UWASU — FILE INTELLIGENCE & AUTOMATIC KNOWLEDGE LEARNING
-
-What this package adds
-- User-selected folder access using Android's Storage Access Framework.
-- Persistent read permission for the selected folder.
-- Recursive indexing of supported text-like files.
-- Re-imports only files whose content hash has changed.
-- Stores extracted content in the existing UwasuMemory knowledge store.
+UWASU — PERSONAL ASSISTANT AUTOMATION & TASK SCHEDULER
 
 Files
-- UwasuKnowledgeFolderAccess.kt
-- UwasuKnowledgeAutoSync.kt
-- UwasuKnowledgeSyncController.kt
+- UwasuScheduledTask.kt
+- UwasuTaskScheduler.kt
+- UwasuReminderReceiver.kt
+- UwasuAutomationFacade.kt
 
-Integrate with an Activity
-1. Launch the folder picker:
-   startActivityForResult(
-       UwasuKnowledgeFolderAccess.createFolderPicker(),
-       UwasuKnowledgeFolderAccess.REQUEST_KNOWLEDGE_FOLDER
+1) Add the receiver inside <application> in AndroidManifest.xml:
+
+<receiver
+    android:name=".UwasuReminderReceiver"
+    android:enabled="true"
+    android:exported="false" />
+
+2) Add AndroidX Core if the project does not already include it:
+   implementation("androidx.core:core-ktx:<your-compatible-version>")
+
+3) Schedule a reminder:
+   UwasuAutomationFacade.createReminder(
+       context = this,
+       id = 1001,
+       title = "Check today's tasks",
+       message = "Review your pending tasks.",
+       atMillis = System.currentTimeMillis() + 60 * 60 * 1000L,
+       repeatDaily = false
    )
 
-2. In the matching result callback, when result is RESULT_OK:
-   val report = UwasuKnowledgeSyncController.acceptFolder(this, data)
-   report?.let { android.util.Log.i("Uwasu", it.message) }
+4) List reminders:
+   UwasuAutomationFacade.listReminders(this)
 
-3. Add a visible "Sync knowledge folder" action:
-   val report = UwasuKnowledgeAutoSync.syncSavedFolder(this)
+5) Cancel:
+   UwasuAutomationFacade.cancelReminder(this, 1001)
 
-4. Show report.message to the user.
+Use unique positive IDs. Scheduling another reminder with the same ID replaces it.
 
-This package expects the existing method:
-UwasuMemory.remember(context, title, content, source)
-
-It does not replace UwasuMemory, MainActivity, or any existing project file.
-
-Important: Android does not allow an app to silently scan all phone storage. The user chooses
-the folder, and Uwasu can read only within the granted folder scope. Sync is triggered when
-the user selects the folder, opens the app, or taps the sync action. To run scheduled sync,
-add a separately configured WorkManager job and the WorkManager dependency.
+This package schedules notifications only. It intentionally does not run arbitrary commands,
+place calls, send SMS, post to social media, or access private data automatically.
