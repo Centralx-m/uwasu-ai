@@ -9,7 +9,8 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.14.3" }
-      - run: unzip -q Uwasu-android.zip
+      - run: unzip -qo "$(ls *.zip | head -1)"
+      - run: sed -i 's/gemini-2.5-flash/gemini-3.5-flash-lite/' uwasu-android/app/src/main/java/com/uwasu/agent/GeminiOnlineClient.kt
       - run: gradle assembleDebug
         working-directory: uwasu-android
       - uses: actions/upload-artifact@v4
