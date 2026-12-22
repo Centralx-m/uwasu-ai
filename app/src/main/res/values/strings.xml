@@ -1,0 +1,48 @@
+
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Application -->
+    <string name="app_name">Uwasu</string>
+
+    <!-- Accessibility -->
+    <string name="accessibility_service_description">
+        Allows Uwasu to read accessible screen content, detect interface changes,
+        and perform permitted accessibility actions when enabled by the user.
+    </string>
+
+    <!-- Voice assistant -->
+    <string name="voice_assistant_name">Uwasu</string>
+    <string name="voice_assistant_listening">Uwasu is listening</string>
+    <string name="voice_assistant_ready">Uwasu is ready</string>
+    <string name="voice_assistant_speak">Say Uwasu to activate your assistant.</string>
+    <string name="voice_assistant_offline">Offline command mode</string>
+
+    <!-- Voice profile -->
+    <string name="voice_profile_title">Voice Profile</string>
+    <string name="voice_profile_record">Record Voice Sample</string>
+    <string name="voice_profile_samples">Voice Samples</string>
+    <string name="voice_profile_empty">No voice samples recorded yet.</string>
+    <string name="voice_profile_permission">Microphone permission is required to record your voice.</string>
+
+    <!-- Local AI model -->
+    <string name="voice_model_title">Local Voice Model</string>
+    <string name="voice_model_import">Import Voice Model</string>
+    <string name="voice_model_status">Check Model Status</string>
+    <string name="voice_model_missing">No voice model installed.</string>
+    <string name="voice_model_ready">Voice model files detected.</string>
+
+    <!-- General actions -->
+    <string name="action_start">Start</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_retry">Try Again</string>
+
+    <!-- Permissions -->
+    <string name="permission_microphone_required">Microphone permission is required.</string>
+    <string name="permission_accessibility_required">Enable Uwasu in Accessibility Settings to use screen interaction features.</string>
+
+</resources>
