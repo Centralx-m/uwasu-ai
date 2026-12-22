@@ -1,55 +1,32 @@
-UWASU KNOWLEDGE INTELLIGENCE & DOCUMENT PROCESSING
-=================================================
+UWASU PHONE CONTROL & PERMISSIONS — INTEGRATION
 
-FILES
------
-1. UwasuDocumentProcessor.kt
-   Imports TXT, Markdown, CSV, JSON, XML and HTML documents from Android
-   document URIs into Uwasu's private app storage.
+Package:
+  app/src/main/java/com/uwasu/agent/phone/
 
-2. UwasuKnowledgeIndex.kt
-   Searches imported documents using local keyword scoring and returns
-   relevant excerpts.
+1. Add AndroidX Core if not already present:
+   implementation("androidx.core:core-ktx:<your-compatible-version>")
 
-3. UwasuKnowledgeFileObserver.kt
-   Reports file create, update, move and delete events in the private
-   knowledge folder while the app process is alive.
+2. Add only the permission you actually need to AndroidManifest.xml:
+   <uses-permission android:name="android.permission.READ_CONTACTS" />
 
-BASIC USE
----------
-Import a selected file:
+   Optional call-log access is intentionally not implemented in this package.
+   Do not add READ_SMS, SEND_SMS, CALL_PHONE, or broad storage permissions
+   just to use the supplied safe dialer/SMS composer flows.
 
-    val processor = UwasuDocumentProcessor(context)
-    val imported = processor.import(selectedUri)
+3. Request READ_CONTACTS at runtime from an Activity using the Activity
+   Result API. Explain why it is needed and handle denial. Then call:
+   UwasuContactsManager(this).search("name")
 
-Search imported knowledge:
+4. Examples:
+   UwasuPhoneController.openDialer(this, "+234...")
+   UwasuPhoneController.composeSms(this, "+234...", "Hello")
+   UwasuPhoneController.openWebPage(this, "example.com")
+   UwasuAppController(this).launch("com.example.app")
+   UwasuPhoneActionRouter(this).handle("sms", "+234...", "Hello")
 
-    val index = UwasuKnowledgeIndex(context)
-    val results = index.search("Uwasu offline AI", limit = 5)
+5. This package does not automatically read/write every phone app, messages,
+   social-media account, or notification. Android permissions, default-app
+   roles, app sandboxing, and each service's API rules apply.
 
-Display result snippets:
-
-    results.forEach { result ->
-        println("${result.documentTitle}: ${result.excerpt}")
-    }
-
-SUPPORTED FORMATS
------------------
-TXT, MD, CSV, JSON, XML, HTML and HTM.
-
-NOT SUPPORTED IN THIS PACKAGE
------------------------------
-PDF, DOC, DOCX, XLSX, PPTX, image OCR, handwriting recognition and audio
-transcription. These need separate parsers or on-device OCR/transcription.
-
-IMPORTANT
----------
-- This package does not modify UwasuMemory.kt or MainActivity.kt.
-- It stores documents in app-private storage under:
-  files/uwasu/knowledge/documents
-- The index is built at query time from current files; it does not use
-  vector embeddings or a neural embedding model.
-- The FileObserver only works while the app process is alive.
-- Imports are limited to 2 MB by default, with a hard maximum of 10 MB.
-- No internet or paid AI API is required.
-- This package has not been compiled against the full Uwasu repository.
+6. Before merging, check package names and AndroidX versions in the existing
+   project. This package has not been compiled against the full Uwasu project.

@@ -1,0 +1,18 @@
+SECURITY NOTES
+
+- Calls use ACTION_DIAL, so the user reviews the number and taps Call.
+- SMS uses ACTION_SENDTO, so the user reviews and sends the message.
+- Contacts are read-only and require runtime READ_CONTACTS permission.
+- No contact data is uploaded or persisted by these classes.
+- Installed-app discovery may be restricted by Android package visibility.
+  If needed, add narrowly scoped <queries> entries for known packages rather
+  than requesting QUERY_ALL_PACKAGES.
+- Android 11+ package visibility can limit app discovery. Direct launch by a
+  known package name may still work if the package is visible to the app.
+- Social media posting/commenting requires each platform's supported API or
+  user-driven UI interaction. Do not bypass login, consent, rate limits, or
+  platform protections.
+- Accessibility services are powerful and should be explicitly enabled by
+  the user in Android Settings. They are not a universal permission bypass.
+- No background surveillance, silent SMS, or automatic phone calls are
+  included.
