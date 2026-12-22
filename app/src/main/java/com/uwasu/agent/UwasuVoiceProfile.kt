@@ -1,6 +1,5 @@
 
 // app/src/main/java/com/uwasu/agent/UwasuVoiceProfile.kt
-
 package com.uwasu.agent
 
 import android.content.Context
@@ -9,12 +8,20 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.util.UUID
 
 data class VoiceSample(
     val id: String,
     val fileName: String,
     val durationSeconds: Int,
     val createdAt: Long
+)
+
+data class VoiceProfileInfo(
+    val sampleCount: Int,
+    val totalDurationSeconds: Long,
+    val totalSizeBytes: Long,
+    val readyForModel: Boolean
 )
 
 class UwasuVoiceProfile(context: Context) {
@@ -41,7 +48,7 @@ class UwasuVoiceProfile(context: Context) {
         samplesDirectory.mkdirs()
 
         if (!metadataFile.exists()) {
-            metadataFile.writeText("[]")
+            writeMetadata(JSONArray())
         }
     }
 
@@ -51,15 +58,17 @@ class UwasuVoiceProfile(context: Context) {
         durationSeconds: Int
     ): VoiceSample? {
 
-        if (!sourceFile.exists() || !sourceFile.isFile) {
+        if (!sourceFile.exists() ||
+            !sourceFile.isFile ||
+            sourceFile.length() <= 0L ||
+            durationSeconds <= 0
+        ) {
             return null
         }
 
-        if (sourceFile.length() <= 0L || durationSeconds <= 0) {
-            return null
-        }
+        if (durationSeconds > 300) return null
 
-        val id = "voice_${System.currentTimeMillis()}"
+        val id = "voice_${UUID.randomUUID()}"
         val fileName = "$id.m4a"
         val destination = File(samplesDirectory, fileName)
 
@@ -67,7 +76,13 @@ class UwasuVoiceProfile(context: Context) {
             FileInputStream(sourceFile).use { input ->
                 FileOutputStream(destination).use { output ->
                     input.copyTo(output)
+                    output.fd.sync()
                 }
+            }
+
+            if (!destination.exists() || destination.length() <= 0L) {
+                destination.delete()
+                return null
             }
 
             val sample = VoiceSample(
@@ -97,8 +112,12 @@ class UwasuVoiceProfile(context: Context) {
             val item = samples.optJSONObject(index) ?: continue
             val sample = item.toVoiceSample() ?: continue
 
-            if (File(samplesDirectory, sample.fileName).exists()) {
-                result.add(sample)
+            if (isSafeFileName(sample.fileName)) {
+                val file = File(samplesDirectory, sample.fileName)
+
+                if (file.isFile && file.length() > 0L) {
+                    result.add(sample)
+                }
             }
         }
 
@@ -107,11 +126,12 @@ class UwasuVoiceProfile(context: Context) {
 
     @Synchronized
     fun getSampleFile(id: String): File? {
-        val sample = getSamples().firstOrNull { it.id == id }
-            ?: return null
+        val sample = getSamples().firstOrNull {
+            it.id == id
+        } ?: return null
 
         return File(samplesDirectory, sample.fileName)
-            .takeIf { it.exists() }
+            .takeIf { it.isFile && it.length() > 0L }
     }
 
     @Synchronized
@@ -125,7 +145,11 @@ class UwasuVoiceProfile(context: Context) {
 
             if (item.optString("id") == id) {
                 val fileName = item.optString("fileName")
-                File(samplesDirectory, fileName).delete()
+
+                if (isSafeFileName(fileName)) {
+                    File(samplesDirectory, fileName).delete()
+                }
+
                 deleted = true
             } else {
                 updated.put(item)
@@ -139,18 +163,54 @@ class UwasuVoiceProfile(context: Context) {
     @Synchronized
     fun clearProfile() {
         samplesDirectory.listFiles()?.forEach { file ->
-            file.delete()
+            if (file.isFile) file.delete()
         }
 
         writeMetadata(JSONArray())
     }
 
+    @Synchronized
     fun sampleCount(): Int = getSamples().size
+
+    @Synchronized
+    fun getProfileInfo(): VoiceProfileInfo {
+        val samples = getSamples()
+
+        val totalDuration = samples.sumOf {
+            it.durationSeconds.toLong()
+        }
+
+        val totalSize = samples.sumOf { sample ->
+            getSampleFile(sample.id)?.length() ?: 0L
+        }
+
+        // This indicates sufficient recorded material for further
+        // model evaluation, not that cloning is already implemented.
+        val ready = samples.size >= 5 && totalDuration >= 60
+
+        return VoiceProfileInfo(
+            sampleCount = samples.size,
+            totalDurationSeconds = totalDuration,
+            totalSizeBytes = totalSize,
+            readyForModel = ready
+        )
+    }
+
+    fun getSamplesDirectory(): File = samplesDirectory
+
+    private fun isSafeFileName(fileName: String): Boolean {
+        return fileName.matches(
+            Regex("""voice_[a-fA-F0-9-]+\.m4a""")
+        )
+    }
 
     private fun readMetadata(): JSONArray {
         return try {
-            if (!metadataFile.exists()) JSONArray()
-            else JSONArray(metadataFile.readText())
+            if (!metadataFile.exists()) {
+                JSONArray()
+            } else {
+                JSONArray(metadataFile.readText())
+            }
         } catch (exception: Exception) {
             JSONArray()
         }
@@ -162,10 +222,14 @@ class UwasuVoiceProfile(context: Context) {
             "voice_samples.tmp"
         )
 
-        temporaryFile.writeText(data.toString())
+        try {
+            temporaryFile.writeText(data.toString())
 
-        if (!temporaryFile.renameTo(metadataFile)) {
-            metadataFile.writeText(data.toString())
+            if (!temporaryFile.renameTo(metadataFile)) {
+                metadataFile.writeText(data.toString())
+                temporaryFile.delete()
+            }
+        } catch (exception: Exception) {
             temporaryFile.delete()
         }
     }
