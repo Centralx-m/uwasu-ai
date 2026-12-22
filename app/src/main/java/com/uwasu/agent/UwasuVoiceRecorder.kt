@@ -22,36 +22,39 @@ class UwasuVoiceRecorder(context: Context) {
     fun startRecording(): Boolean {
         if (isRecording) return false
 
-        return try {
-            val directory = File(
-                appContext.cacheDir,
-                "uwasu_voice_recordings"
-            )
+        val directory = File(
+            appContext.cacheDir,
+            "uwasu_voice_recordings"
+        )
 
-            if (!directory.exists()) {
-                directory.mkdirs()
-            }
+        if (!directory.exists() && !directory.mkdirs()) {
+            return false
+        }
 
-            val file = File.createTempFile(
+        val file = try {
+            File.createTempFile(
                 "uwasu_voice_",
                 ".m4a",
                 directory
             )
+        } catch (_: Exception) {
+            return false
+        }
 
-            val newRecorder = MediaRecorder()
+        var newRecorder: MediaRecorder? = null
+
+        return try {
+            newRecorder = MediaRecorder()
 
             newRecorder.setAudioSource(
                 MediaRecorder.AudioSource.MIC
             )
-
             newRecorder.setOutputFormat(
                 MediaRecorder.OutputFormat.MPEG_4
             )
-
             newRecorder.setAudioEncoder(
                 MediaRecorder.AudioEncoder.AAC
             )
-
             newRecorder.setAudioEncodingBitRate(128000)
             newRecorder.setAudioSamplingRate(44100)
             newRecorder.setOutputFile(file.absolutePath)
@@ -64,13 +67,13 @@ class UwasuVoiceRecorder(context: Context) {
             recordingStartedAt = System.currentTimeMillis()
 
             true
-        } catch (exception: Exception) {
-            recorder?.release()
-            recorder = null
+        } catch (_: Exception) {
+            try {
+                newRecorder?.release()
+            } catch (_: Exception) {
+            }
 
-            recordingFile?.delete()
-            recordingFile = null
-
+            file.delete()
             false
         }
     }
@@ -80,22 +83,25 @@ class UwasuVoiceRecorder(context: Context) {
         val activeRecorder = recorder ?: return null
         val file = recordingFile
 
+        val durationSeconds = (
+            System.currentTimeMillis() - recordingStartedAt
+        ) / 1000
+
         return try {
             activeRecorder.stop()
 
-            val duration = (
-                System.currentTimeMillis() - recordingStartedAt
-            ) / 1000
-
-            if (file != null && file.exists() &&
-                file.length() > 0 && duration >= 2
+            if (
+                file != null &&
+                file.exists() &&
+                file.length() > 0 &&
+                durationSeconds >= 2
             ) {
                 file
             } else {
                 file?.delete()
                 null
             }
-        } catch (exception: Exception) {
+        } catch (_: Exception) {
             file?.delete()
             null
         } finally {
@@ -113,7 +119,6 @@ class UwasuVoiceRecorder(context: Context) {
         try {
             activeRecorder?.stop()
         } catch (_: Exception) {
-            // Recording may be too short to finalize.
         } finally {
             activeRecorder?.release()
             recordingFile?.delete()
@@ -124,13 +129,18 @@ class UwasuVoiceRecorder(context: Context) {
         }
     }
 
+    /**
+     * Stops recording and saves the sample to the local voice profile.
+     */
+    @Synchronized
     fun saveToVoiceProfile(
         profile: UwasuVoiceProfile
     ): VoiceSample? {
+        val startedAt = recordingStartedAt
         val file = stopRecording() ?: return null
 
         val duration = (
-            (System.currentTimeMillis() - recordingStartedAt) / 1000
+            (System.currentTimeMillis() - startedAt) / 1000
         ).toInt()
 
         return try {
