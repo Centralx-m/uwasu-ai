@@ -1,0 +1,22 @@
+MODEL FILE GUIDE
+================
+
+The engine expects one LiteRT-LM model file with the extension:
+
+    .litertlm
+
+Do not rename a .tflite, .task, .gguf, .onnx, or .safetensors file to
+.litertlm. Renaming does not convert a model.
+
+Use a model explicitly published or converted for LiteRT-LM. Check its
+license, supported architecture, tokenizer/template requirements, and
+hardware requirements before importing it.
+
+Official documentation:
+https://developers.google.com/edge/litert-lm/android
+
+Official LiteRT-LM repository:
+https://github.com/google-ai-edge/LiteRT-LM
+
+The model is not included in this source ZIP because model weights can be
+hundreds of megabytes or larger and must be selected separately.

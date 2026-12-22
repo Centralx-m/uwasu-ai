@@ -1,0 +1,79 @@
+UWASU OFFLINE AI BRAIN — INTEGRATION NOTES
+==========================================
+
+This is an additive source package. It does not overwrite MainActivity.kt,
+UwasuAgent.kt, OfflineBrain.kt, AndroidManifest.xml, or README.md.
+
+WHAT IS INCLUDED
+----------------
+1. UwasuLocalModelStore.kt
+   Imports a user-selected .litertlm file into app-private storage.
+
+2. OfflineLlmEngine.kt
+   Loads a local LiteRT-LM model and sends prompts to it.
+
+3. OfflineBrainBridge.kt
+   Adds relevant saved UwasuMemory search results to the model prompt.
+
+REQUIREMENTS
+------------
+- Android app module.
+- Kotlin Android project.
+- Java 17.
+- Android minSdk 24 or higher (your current project uses 26).
+- Dependency in app/build.gradle.kts:
+
+  implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.0")
+
+- A compatible .litertlm model file, imported by the user.
+- The project's Kotlin compiler must be compatible with the SDK's Kotlin
+  metadata. Check the LiteRT-LM release notes and your root Gradle plugin
+  version if compilation reports metadata errors.
+
+MODEL SETUP
+-----------
+1. Obtain a model specifically converted for LiteRT-LM (.litertlm format).
+2. Use Android's document picker in your app to select the model.
+3. Pass the returned content Uri to:
+
+   UwasuLocalModelStore(context).importModel(uri)
+
+4. Initialize the engine:
+
+   val brain = OfflineBrainBridge(context)
+   brain.initialize { result ->
+       // Update your UI with success or the error message.
+   }
+
+5. Ask a question:
+
+   brain.ask("Explain my saved project notes") { result ->
+       // Display result.getOrThrow() or the error.
+   }
+
+IMPORTANT
+---------
+- The model file is not included in this ZIP. It is a large, separate model
+  asset and must be obtained in LiteRT-LM format.
+- This package does not download models or use Gemini/OpenAI/cloud AI APIs.
+- The model runs locally after it has been imported and loaded.
+- Saved knowledge is currently supplied by UwasuMemory.search(), which is
+  keyword retrieval, not semantic vector search.
+- This package does not yet connect itself to MainActivity or UwasuAgent.
+  Integrate it into the app UI/command flow after checking the existing
+  project interfaces.
+- No phone operation is exposed directly to the model by this package.
+  Continue to require Android permissions and user approval for phone actions.
+- Successful file import does not prove the model is valid. Engine.initialize()
+  is the runtime compatibility check.
+- A model that loads on one Android phone may be too large or slow on another.
+
+DEVICE CAUTION
+--------------
+The known target device is a Redmi 8A running Android 10. Its RAM and chipset
+may be insufficient for some generative models, even if the app compiles.
+Start with a small, compatible, quantized model and test memory use, speed,
+and thermal behavior. Do not assume a 1B or larger model will run acceptably.
+
+This package has not been built against the complete Uwasu repository.
+Compile and test it in the project before treating the feature as operational.
