@@ -1,52 +1,72 @@
-UWASU VOICE CLONING FOUNDATION
-==============================
-
-This ZIP adds the local voice-dataset and engine integration foundation.
+UWASU SPEECH RECOGNITION & WAKE PHRASE FOUNDATION
+================================================
 
 FILES
 -----
-- UwasuVoiceDataset.kt
-  Stores voice samples in app-private storage, records language and duration,
-  and requires explicit confirmation that the user owns the voice or has
-  permission to use it.
+1. UwasuWakeWordMatcher.kt
+   Detects the word "Uwasu" in recognized speech text and extracts the
+   following command. This is text matching, not acoustic keyword spotting.
 
-- UwasuVoiceCloningEngine.kt
-  Defines the interface that a real on-device cloning runtime must implement.
-  Includes a safe unavailable implementation so Uwasu never falsely claims
-  that cloning works when no runtime is installed.
+2. UwasuSpeechRecognitionController.kt
+   Wraps Android SpeechRecognizer. On Android 12+ it uses the platform
+   on-device recognizer when available. On older versions it requests
+   offline preference, but the speech provider may still use the network.
 
-- UwasuVoiceCloningManager.kt
-  Connects the dataset to the engine interface.
+3. UwasuVoiceCommandDispatcher.kt
+   Sends recognized commands to the existing UwasuAgent.
 
-INTEGRATION
+PERMISSIONS
 -----------
-The package uses the existing Android app's Context and Kotlin standard
-library. It does not require an external AI API.
+The app must declare and request:
 
-Example:
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    val manager = UwasuVoiceCloningManager(context)
-    val status = manager.inspect()
+Do not start microphone recognition before runtime microphone permission
+has been granted. Follow Android foreground-service microphone rules when
+listening while the app is not visible.
 
-Add a recorded sample only after the user explicitly confirms permission:
+BASIC USE
+---------
+Create the controller on the main thread:
 
-    manager.dataset.addAuthorizedSample(
-        source = recordedAudioFile,
-        durationSeconds = 30,
-        language = "English",
-        userConfirmsOwnershipOrPermission = true
+    val controller = UwasuSpeechRecognitionController(
+        context,
+        object : UwasuSpeechRecognitionController.Listener {
+            override fun onReady() {}
+            override fun onListening() {}
+            override fun onPartialResult(text: String) {}
+            override fun onFinalResult(text: String) {
+                dispatcher.handleRecognizedSpeech(text)
+            }
+            override fun onError(message: String) {}
+            override fun onStopped() {}
+        }
     )
 
-IMPORTANT LIMITATION
--------------------
-This is NOT a working voice-cloning model. It manages authorized samples and
-defines the runtime interface. A compatible model, Android inference backend,
-audio preprocessing, and synthesis implementation still need to be selected,
-integrated, and tested.
+Create a dispatcher:
 
-Do not connect a random model file and assume it can clone voices. Model
-architecture, tokenizer/text frontend, audio codec/vocoder, sample rate,
-supported languages, and runtime must match.
+    val dispatcher = UwasuVoiceCommandDispatcher(context) { response ->
+        // Display response in your activity.
+    }
 
-No sample voice or model weights are included.
-Do not use another person's voice without their permission.
+Start listening after permission is granted:
+
+    controller.start()
+
+Release it from the owning Activity's onDestroy():
+
+    controller.release()
+
+IMPORTANT LIMITATIONS
+--------------------
+- Android 12+ on-device recognition is used only if the installed provider
+  reports that it is available.
+- Android 10 may not provide a local recognizer. EXTRA_PREFER_OFFLINE is a
+  request, not a guarantee.
+- This package does not provide continuous always-on wake-word detection.
+  A dedicated acoustic keyword-spotting model and a carefully designed
+  microphone foreground service are still required.
+- SpeechRecognizer is intended for user-initiated listening sessions; do not
+  create repeated recognizers or restart loops that violate Android limits.
+- The current package does not replace ListenService.kt automatically.
+- No third-party speech API key is required by this code.

@@ -1,0 +1,25 @@
+DEVICE AND PRIVACY NOTES
+========================
+
+Known target device: Redmi 8A running Android 10.
+
+For Android 10:
+- The Android platform on-device SpeechRecognizer API is not available.
+- The installed speech recognition provider may require internet even when
+  EXTRA_PREFER_OFFLINE is set.
+- For dependable offline recognition on this device, integrate a separate
+  compatible local speech model/runtime and test its memory and speed.
+
+For Android 12 and later:
+- The controller checks whether an on-device SpeechRecognizer is available.
+- Availability depends on the Android build and installed language assets.
+
+Privacy:
+- Ask for microphone permission only when the user enables voice input.
+- Show a clear listening indicator.
+- Stop recording when the user stops listening.
+- Do not record or transmit speech secretly.
+- Follow Android background microphone and foreground-service restrictions.
+
+This package is source code only and has not been compiled against the
+complete Uwasu repository.
