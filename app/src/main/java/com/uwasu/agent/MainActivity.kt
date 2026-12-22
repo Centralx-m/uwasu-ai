@@ -89,6 +89,7 @@ class MainActivity : Activity() {
             setPadding(dp(20), dp(8), dp(20), dp(24))
         }
 
+        // Assistant hero
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -142,7 +143,7 @@ class MainActivity : Activity() {
 
         quick.addView(
             quickButton("MEMORY", "Recall", "◈") {
-                runCommand("recall")
+                showMemoryStatus()
             },
             weighted()
         )
@@ -176,9 +177,7 @@ class MainActivity : Activity() {
         voiceCard.addView(
             Button(this).apply {
                 text = "OPEN VOICE PROFILE"
-                setOnClickListener {
-                    openVoiceProfile()
-                }
+                setOnClickListener { openVoiceProfile() }
             }
         )
 
@@ -209,23 +208,70 @@ class MainActivity : Activity() {
         modelCard.addView(
             Button(this).apply {
                 text = "IMPORT VOICE MODEL"
-                setOnClickListener {
-                    openVoiceModelImporter()
-                }
+                setOnClickListener { openVoiceModelImporter() }
             }
         )
 
         modelCard.addView(
             Button(this).apply {
                 text = "CHECK MODEL STATUS"
-                setOnClickListener {
-                    showVoiceModelStatus()
-                }
+                setOnClickListener { showVoiceModelStatus() }
             }
         )
 
         content.addView(
             modelCard,
+            LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(12)
+            }
+        )
+
+        // NEW: Knowledge Center
+        val knowledgeCard = card()
+
+        knowledgeCard.addView(
+            text("UWASU KNOWLEDGE CENTER", 13f, cyan, true)
+        )
+
+        knowledgeCard.addView(
+            text(
+                "Teach Uwasu with documents from your phone. Imported text is stored locally and can be searched without an internet connection.",
+                12f,
+                muted
+            ).apply {
+                setPadding(0, dp(8), 0, dp(12))
+            }
+        )
+
+        knowledgeCard.addView(
+            Button(this).apply {
+                text = "IMPORT KNOWLEDGE FILE"
+                setOnClickListener {
+                    openKnowledgeImporter()
+                }
+            }
+        )
+
+        knowledgeCard.addView(
+            Button(this).apply {
+                text = "VIEW MY SAVED KNOWLEDGE"
+                setOnClickListener {
+                    showSavedKnowledge()
+                }
+            }
+        )
+
+        knowledgeCard.addView(
+            Button(this).apply {
+                text = "CHECK KNOWLEDGE STATUS"
+                setOnClickListener {
+                    showMemoryStatus()
+                }
+            }
+        )
+
+        content.addView(
+            knowledgeCard,
             LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = dp(12)
             }
@@ -361,12 +407,14 @@ class MainActivity : Activity() {
         })
     }
 
+    // Voice profile
     private fun openVoiceProfile() {
         startActivity(
             Intent(this, UwasuVoiceProfileActivity::class.java)
         )
     }
 
+    // Voice model
     private fun openVoiceModelImporter() {
         startActivity(
             Intent(this, UwasuVoiceModelImportActivity::class.java)
@@ -380,12 +428,82 @@ class MainActivity : Activity() {
             .setTitle("Uwasu Voice Model")
             .setMessage(
                 "Status: ${info.status}\n\n" +
-                "${info.message}\n\n" +
-                "Model: ${info.name}\n" +
-                "Version: ${info.version}\n" +
-                "Size: ${info.modelSizeBytes / (1024 * 1024)} MB"
+                    "${info.message}\n\n" +
+                    "Model: ${info.name}\n" +
+                    "Version: ${info.version}\n" +
+                    "Size: ${info.modelSizeBytes / (1024 * 1024)} MB"
             )
             .setPositiveButton("OK", null)
+            .show()
+    }
+
+    // NEW: Knowledge importer
+    private fun openKnowledgeImporter() {
+        startActivity(
+            Intent(this, UwasuKnowledgeImportActivity::class.java)
+        )
+    }
+
+    // NEW: Memory status
+    private fun showMemoryStatus() {
+        val count = UwasuMemory.count(this)
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Uwasu Local Knowledge")
+            .setMessage(
+                "Saved knowledge entries: $count\n\n" +
+                    "Your imported knowledge is stored locally on this device."
+            )
+            .setPositiveButton("OK", null)
+            .show()
+    }
+
+    // NEW: Display saved knowledge
+    private fun showSavedKnowledge() {
+        val entries = UwasuMemory.getAll(this)
+
+        if (entries.isEmpty()) {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Saved Knowledge")
+                .setMessage("Your local knowledge library is empty.")
+                .setPositiveButton("OK", null)
+                .show()
+            return
+        }
+
+        val labels = entries.map {
+            it.optString("title", "Untitled")
+        }.toTypedArray()
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Your Knowledge Library")
+            .setItems(labels) { _, index ->
+                val entry = entries[index]
+
+                val title = entry.optString("title")
+                val source = entry.optString("source")
+                val information = entry.optString("content")
+
+                android.app.AlertDialog.Builder(this)
+                    .setTitle(title)
+                    .setMessage(
+                        "Source: $source\n\n$information"
+                    )
+                    .setPositiveButton("Close", null)
+                    .setNeutralButton("Delete") { _, _ ->
+                        val id = entry.optString("id")
+
+                        val deleted = UwasuMemory.delete(this, id)
+
+                        Toast.makeText(
+                            this,
+                            if (deleted) "Knowledge deleted." else "Could not delete knowledge.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    .show()
+            }
+            .setNegativeButton("Close", null)
             .show()
     }
 
@@ -610,27 +728,28 @@ class MainActivity : Activity() {
         wrap.addView(
             Button(this).apply {
                 text = "Open voice profile"
-                setOnClickListener {
-                    openVoiceProfile()
-                }
+                setOnClickListener { openVoiceProfile() }
             }
         )
 
         wrap.addView(
             Button(this).apply {
                 text = "Import voice model"
-                setOnClickListener {
-                    openVoiceModelImporter()
-                }
+                setOnClickListener { openVoiceModelImporter() }
             }
         )
 
         wrap.addView(
             Button(this).apply {
                 text = "Check voice model status"
-                setOnClickListener {
-                    showVoiceModelStatus()
-                }
+                setOnClickListener { showVoiceModelStatus() }
+            }
+        )
+
+        wrap.addView(
+            Button(this).apply {
+                text = "Open Knowledge Center"
+                setOnClickListener { openKnowledgeImporter() }
             }
         )
 
