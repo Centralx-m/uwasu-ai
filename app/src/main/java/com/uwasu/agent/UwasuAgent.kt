@@ -3,7 +3,6 @@
 package com.uwasu.agent
 
 import android.content.Context
-import android.speech.tts.TextToSpeech
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.LocalTime
@@ -15,35 +14,49 @@ object UwasuAgent {
 
     private val worker = Executors.newSingleThreadExecutor()
 
-    private var tts: TextToSpeech? = null
+    @Volatile
+    private var speechEngine: UwasuSpeechEngine? = null
 
     @Volatile
-    private var ttsReady = false
+    private var speechReady = false
 
+    @Synchronized
     fun initVoice(context: Context) {
-        if (tts != null) return
+        if (speechEngine != null) return
 
-        tts = TextToSpeech(context.applicationContext) { status ->
-            ttsReady = status == TextToSpeech.SUCCESS
+        val engine = AndroidSpeechEngine(context.applicationContext)
+        speechEngine = engine
+
+        engine.initialize { ready ->
+            speechReady = ready
+        }
+    }
+
+    /**
+     * Allows a future local voice-cloning engine to replace
+     * Android TTS without changing Uwasu's command system.
+     */
+    @Synchronized
+    fun useSpeechEngine(engine: UwasuSpeechEngine) {
+        speechEngine?.shutdown()
+
+        speechReady = false
+        speechEngine = engine
+
+        engine.initialize { ready ->
+            speechReady = ready
         }
     }
 
     fun speak(text: String) {
-        if (ttsReady) {
-            tts?.speak(
-                text,
-                TextToSpeech.QUEUE_FLUSH,
-                null,
-                "uwasu-response"
-            )
+        if (speechReady) {
+            speechEngine?.speak(text)
         }
     }
 
-    // Kept temporarily for compatibility with the old MainActivity.
-    // Uwasu no longer needs or uses a Gemini API key.
     @Deprecated("External AI API keys are no longer used.")
     fun saveKey(context: Context, key: String) {
-        // Intentionally does not save an API key.
+        // Uwasu does not store external AI API keys.
     }
 
     fun run(
@@ -57,7 +70,9 @@ object UwasuAgent {
             val response = try {
                 processCommand(appContext, command.trim())
             } catch (error: Exception) {
-                "I encountered an error: ${error.message ?: "Unknown error"}"
+                "I encountered an error: ${
+                    error.message ?: "Unknown error"
+                }"
             }
 
             speak(response)
@@ -78,19 +93,44 @@ object UwasuAgent {
         val tools = UwasuToolRegistry(context)
 
         // Greetings
-        if (containsAny(text, "hello", "hi uw asu", "hello uw asu", "sannu")) {
+        if (containsAny(
+                text,
+                "hello",
+                "hi uw asu",
+                "hello uw asu",
+                "sannu"
+            )
+        ) {
             return "Hello. I am Uwasu. I am ready to help you."
         }
 
-        // Date and time
-        if (containsAny(text, "what time", "current time", "tell me the time")) {
-            val time = LocalTime.now().format(
-                DateTimeFormatter.ofPattern("hh:mm a", Locale.getDefault())
+        // Time
+        if (containsAny(
+                text,
+                "what time",
+                "current time",
+                "tell me the time"
             )
+        ) {
+            val time = LocalTime.now().format(
+                DateTimeFormatter.ofPattern(
+                    "hh:mm a",
+                    Locale.getDefault()
+                )
+            )
+
             return "The time is $time."
         }
 
-        if (containsAny(text, "what date", "today's date", "today date", "what day")) {
+        // Date
+        if (containsAny(
+                text,
+                "what date",
+                "today's date",
+                "today date",
+                "what day"
+            )
+        ) {
             return "Today's date is ${LocalDate.now()}."
         }
 
@@ -122,7 +162,8 @@ object UwasuAgent {
                 ?.toDoubleOrNull()
 
             if (amount == null || amount <= 0) {
-                return "Please provide a valid sale amount. For example: record sale 5000."
+                return "Please provide a valid sale amount. " +
+                    "For example: record sale 5000."
             }
 
             return tools.call(
@@ -140,7 +181,10 @@ object UwasuAgent {
                 "describe my screen"
             )
         ) {
-            return tools.call("read_screen", JSONObject())
+            return tools.call(
+                "read_screen",
+                JSONObject()
+            )
         }
 
         // Go back
@@ -149,11 +193,15 @@ object UwasuAgent {
                 "go back",
                 "press back",
                 "return to previous screen"
-            )) {
-            return tools.call("go_back", JSONObject())
+            )
+        ) {
+            return tools.call(
+                "go_back",
+                JSONObject()
+            )
         }
 
-        // Open an Android app
+        // Open Android app
         if (
             text.startsWith("open ") ||
             text.startsWith("launch ") ||
@@ -174,8 +222,11 @@ object UwasuAgent {
             )
         }
 
-        // Tap visible text through Accessibility
-        if (text.startsWith("tap ") || text.startsWith("click ")) {
+        // Tap visible text
+        if (
+            text.startsWith("tap ") ||
+            text.startsWith("click ")
+        ) {
             val label = command.substringAfter(" ").trim()
 
             if (label.isBlank()) {
@@ -188,7 +239,7 @@ object UwasuAgent {
             )
         }
 
-        // Type text through Accessibility
+        // Type text
         if (text.startsWith("type ")) {
             val value = command.substringAfter(" ").trim()
 
@@ -203,9 +254,9 @@ object UwasuAgent {
         }
 
         return "I am running in offline command mode. " +
-                "I do not understand that command yet. " +
-                "Try opening an app, reading the screen, going back, " +
-                "checking daily sales, or recording a sale."
+            "I do not understand that command yet. " +
+            "Try opening an app, reading the screen, going back, " +
+            "checking daily sales, or recording a sale."
     }
 
     private fun containsAny(
@@ -215,10 +266,10 @@ object UwasuAgent {
         return phrases.any { text.contains(it) }
     }
 
+    @Synchronized
     fun shutdown() {
-        tts?.stop()
-        tts?.shutdown()
-        tts = null
-        ttsReady = false
+        speechReady = false
+        speechEngine?.shutdown()
+        speechEngine = null
     }
 }
