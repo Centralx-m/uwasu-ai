@@ -146,7 +146,7 @@ class OfflineLlmEngine(context: Context) {
                     """.trimIndent()
                 }
 
-                val response = activeConversation.sendMessage(fullPrompt).text
+                val response = activeConversation.sendMessage(fullPrompt).contents.toString()
                 response.trim().ifEmpty {
                     "The local model returned an empty response."
                 }
