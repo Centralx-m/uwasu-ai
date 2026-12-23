@@ -116,7 +116,7 @@ class MainActivity : Activity() {
         hero.addView(status)
 
         val modeLabel = text(
-            "LOCAL OFFLINE COMMAND MODE",
+            "ON-DEVICE EDGE AI • LOCAL FIRST",
             9f,
             cyan,
             true
@@ -711,12 +711,32 @@ class MainActivity : Activity() {
             }
         )
 
+        val edgeStatus = UwasuLocalModelStore(this).inspect()
         wrap.addView(
             text(
-                "Local command mode is active. This mode does not require Gemini, OpenAI, or another external AI API key.",
+                if (edgeStatus.installed) {
+                    "Edge AI model detected ( ${edgeStatus.sizeBytes / (1024 * 1024)} MB ). " +
+                        "The model is loaded when an open-ended request is sent."
+                } else {
+                    "No on-device language model is installed. Uwasu will use its local command and knowledge fallback until you import a compatible .litertlm model."
+                },
                 14f,
                 Color.WHITE
             )
+        )
+
+        wrap.addView(
+            Button(this).apply {
+                text = "Import on-device AI model (.litertlm)"
+                setOnClickListener { importEdgeModel() }
+            }
+        )
+
+        wrap.addView(
+            Button(this).apply {
+                text = "Check Edge AI model status"
+                setOnClickListener { showEdgeModelStatus() }
+            }
         )
 
         wrap.addView(
@@ -787,9 +807,68 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun importEdgeModel() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        startActivityForResult(intent, EDGE_MODEL_REQUEST_CODE)
+    }
+
+    private fun showEdgeModelStatus() {
+        val info = UwasuLocalModelStore(this).inspect()
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Uwasu Edge AI")
+            .setMessage(
+                "Installed: ${info.installed}\n" +
+                    "Model size: ${info.sizeBytes / (1024 * 1024)} MB\n\n" +
+                    info.message +
+                    "\n\nA detected file is not proof of runtime compatibility. " +
+                    "Uwasu checks compatibility when the model is loaded."
+            )
+            .setPositiveButton("OK", null)
+            .show()
+    }
+
+    @Deprecated("Uses the platform document picker for broad Android compatibility")
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != EDGE_MODEL_REQUEST_CODE || resultCode != RESULT_OK) return
+
+        val uri = data?.data ?: return
+        val result = runCatching {
+            UwasuLocalModelStore(this).importModel(uri)
+        }
+
+        result.fold(
+            onSuccess = {
+                Toast.makeText(
+                    this,
+                    "Edge AI model imported. Runtime compatibility will be checked on first use.",
+                    Toast.LENGTH_LONG
+                ).show()
+            },
+            onFailure = { error ->
+                Toast.makeText(
+                    this,
+                    "Model import failed: ${error.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        )
+    }
+
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         recognizer?.destroy()
         super.onDestroy()
+    }
+
+    companion object {
+        private const val EDGE_MODEL_REQUEST_CODE = 41
     }
 }
