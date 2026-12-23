@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Android APK from repository source
+    name: Build Uwasu ARM32 and ARM64 APKs
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -51,26 +51,34 @@ jobs:
           test -f app/src/main/AndroidManifest.xml
           echo "Building the checked-out repository root: $GITHUB_WORKSPACE"
 
-      - name: Build debug APK
+      - name: Build both device variants
         shell: bash
         run: |
           set -Eeuo pipefail
-          gradle --no-daemon --stacktrace clean assembleDebug
+          gradle --no-daemon --stacktrace clean assembleLegacyArm32Debug assembleEdgeArm64Debug
 
-      - name: Verify generated APK
+      - name: Verify ARM32 APK
         id: apk
         shell: bash
         run: |
           set -Eeuo pipefail
-          APK_FILE="app/build/outputs/apk/debug/app-debug.apk"
+          APK_FILE="app/build/outputs/apk/legacyArm32/debug/app-legacyArm32-debug.apk"
           test -s "$APK_FILE"
-          echo "APK generated: $APK_FILE"
+          echo "ARM32 APK generated: $APK_FILE"
           echo "apk_path=$APK_FILE" >> "$GITHUB_OUTPUT"
 
-      - name: Upload debug APK
+      - name: Upload ARM32 APK
         uses: actions/upload-artifact@v4
         with:
-          name: uwasu-debug-apk
+          name: uwasu-arm32-debug-apk
           path: ${{ steps.apk.outputs.apk_path }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload ARM64 Edge AI APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: uwasu-arm64-edge-debug-apk
+          path: app/build/outputs/apk/edgeArm64/debug/app-edgeArm64-debug.apk
           if-no-files-found: error
           retention-days: 14
