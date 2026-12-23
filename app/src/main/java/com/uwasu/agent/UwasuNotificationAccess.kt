@@ -5,17 +5,20 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import android.service.notification.NotificationListenerService
 
 object UwasuNotificationAccess {
     fun isEnabled(context: Context): Boolean {
-        val expected = ComponentName(context, UwasuNotificationListenerService::class.java)
-        val enabled = NotificationListenerService.getEnabledListenerPackages(context)
-        return enabled.contains(expected.packageName) &&
-            Settings.Secure.getString(
-                context.contentResolver,
-                "enabled_notification_listeners"
-            )?.contains(expected.flattenToString()) == true
+        val expected = ComponentName(
+            context,
+            UwasuNotificationListenerService::class.java
+        ).flattenToString()
+
+        val enabledListeners = Settings.Secure.getString(
+            context.contentResolver,
+            "enabled_notification_listeners"
+        ).orEmpty()
+
+        return enabledListeners.split(':').any { it.equals(expected, ignoreCase = true) }
     }
 
     fun openSettings(context: Context) {
