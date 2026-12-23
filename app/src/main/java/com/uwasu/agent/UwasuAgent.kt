@@ -64,6 +64,27 @@ object UwasuAgent {
         )
     }
 
+    /**
+     * Releases the currently loaded model before its file is replaced.
+     * The callback runs on the main thread after native resources are closed.
+     */
+    fun prepareForModelReplacement(onReady: () -> Unit) {
+        val current = synchronized(edgeEngineLock) { edgeEngine }
+        if (current == null) {
+            mainHandler.post(onReady)
+            return
+        }
+
+        current.close {
+            synchronized(edgeEngineLock) {
+                if (edgeEngine === current) {
+                    edgeEngine = null
+                }
+            }
+            onReady()
+        }
+    }
+
     fun shutdown() {
         ttsReady = false
         initialized = false
