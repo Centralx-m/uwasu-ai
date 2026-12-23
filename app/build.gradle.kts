@@ -35,5 +35,6 @@ android {
 kotlin { jvmToolchain(17) }
 
 dependencies {
+    implementation("androidx.core:core-ktx:1.16.0")
     add("edgeArm64Implementation", "com.google.ai.edge.litertlm:litertlm-android:0.20.0")
 }
