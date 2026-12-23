@@ -27,10 +27,7 @@ class UwasuConversationEngine(
         history.add(UwasuConversationMessage("user", clean))
 
         val knowledge = runCatching {
-            UwasuMemory.search(appContext, clean, 5)
-                .joinToString("\n") { item ->
-                    "${item.title}: ${item.content}"
-                }.take(5000)
+            UwasuMemory.search(appContext, clean, 5).take(5000)
         }.getOrDefault("")
 
         val answer = runCatching {
