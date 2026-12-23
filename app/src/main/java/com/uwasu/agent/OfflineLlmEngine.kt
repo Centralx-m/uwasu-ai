@@ -178,7 +178,7 @@ class OfflineLlmEngine(context: Context) {
             if (onComplete != null) {
                 android.os.Handler(
                     android.os.Looper.getMainLooper()
-                ).post(onComplete)
+                ).post { onComplete() }
             }
         }
     }
