@@ -734,6 +734,13 @@ class MainActivity : Activity() {
 
         wrap.addView(
             Button(this).apply {
+                text = "Test on-device AI"
+                setOnClickListener { testEdgeModel() }
+            }
+        )
+
+        wrap.addView(
+            Button(this).apply {
                 text = "Check Edge AI model status"
                 setOnClickListener { showEdgeModelStatus() }
             }
@@ -815,6 +822,32 @@ class MainActivity : Activity() {
         startActivityForResult(intent, EDGE_MODEL_REQUEST_CODE)
     }
 
+    private fun testEdgeModel() {
+        val info = UwasuLocalModelStore(this).inspect()
+        if (!info.installed) {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Edge AI test unavailable")
+                .setMessage("Import a compatible .litertlm model before testing local inference.")
+                .setPositiveButton("OK", null)
+                .show()
+            return
+        }
+
+        Toast.makeText(this, "Loading local AI model and running test...", Toast.LENGTH_LONG).show()
+        UwasuAgent.run(
+            this,
+            "Reply with exactly: Uwasu Edge AI is responding locally."
+        ) { response ->
+            val failed = response.startsWith("The installed Edge AI model could not be loaded:") ||
+                response.startsWith("On-device Edge AI could not complete this request:")
+            android.app.AlertDialog.Builder(this)
+                .setTitle(if (failed) "Edge AI runtime test failed" else "Edge AI test response")
+                .setMessage(response)
+                .setPositiveButton("OK", null)
+                .show()
+        }
+    }
+
     private fun showEdgeModelStatus() {
         val info = UwasuLocalModelStore(this).inspect()
         android.app.AlertDialog.Builder(this)
@@ -840,26 +873,30 @@ class MainActivity : Activity() {
         if (requestCode != EDGE_MODEL_REQUEST_CODE || resultCode != RESULT_OK) return
 
         val uri = data?.data ?: return
-        val result = runCatching {
-            UwasuLocalModelStore(this).importModel(uri)
-        }
+        Toast.makeText(this, "Preparing model storage...", Toast.LENGTH_SHORT).show()
 
-        result.fold(
-            onSuccess = {
-                Toast.makeText(
-                    this,
-                    "Edge AI model imported. Runtime compatibility will be checked on first use.",
-                    Toast.LENGTH_LONG
-                ).show()
-            },
-            onFailure = { error ->
-                Toast.makeText(
-                    this,
-                    "Model import failed: ${error.message}",
-                    Toast.LENGTH_LONG
-                ).show()
+        UwasuAgent.prepareForModelReplacement {
+            val result = runCatching {
+                UwasuLocalModelStore(this).importModel(uri)
             }
-        )
+
+            result.fold(
+                onSuccess = {
+                    Toast.makeText(
+                        this,
+                        "Edge AI model imported. Run 'Test on-device AI' to verify runtime compatibility.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                },
+                onFailure = { error ->
+                    Toast.makeText(
+                        this,
+                        "Model import failed: ${error.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            )
+        }
     }
 
     override fun onDestroy() {
