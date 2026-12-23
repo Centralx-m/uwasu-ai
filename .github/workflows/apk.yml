@@ -1,5 +1,3 @@
-
-# .github/workflows/build.yml
 name: Uwasu Android CI
 
 on:
@@ -7,6 +5,7 @@ on:
     branches:
       - main
       - master
+      - "upgrade/**"
   pull_request:
     branches:
       - main
@@ -18,11 +17,11 @@ permissions:
 
 concurrency:
   group: uwasu-android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build Android APK from repository source
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -42,86 +41,29 @@ jobs:
         with:
           gradle-version: "8.14.3"
 
-      - name: Locate and prepare Android project
-        id: project
+      - name: Verify canonical Android project
         shell: bash
         run: |
           set -Eeuo pipefail
-
-          WORKSPACE="$GITHUB_WORKSPACE"
-          PROJECT_ROOT="$WORKSPACE"
-
-          ZIP_FILE="$(find "$WORKSPACE" -maxdepth 2 -type f -iname '*.zip' ! -path '*/.git/*' ! -path '*/_ci_project/*' -print -quit || true)"
-
-          if [[ -n "$ZIP_FILE" ]]; then
-            echo "Found project archive: $ZIP_FILE"
-            EXTRACT_DIR="$WORKSPACE/_ci_project"
-            mkdir -p "$EXTRACT_DIR"
-            unzip -oq "$ZIP_FILE" -d "$EXTRACT_DIR"
-            PROJECT_ROOT="$EXTRACT_DIR"
-          else
-            echo "Checking repository files directly."
-          fi
-
-          SETTINGS_FILE="$(find "$PROJECT_ROOT" -type f \( -name 'settings.gradle' -o -name 'settings.gradle.kts' \) ! -path '*/.gradle/*' -print -quit || true)"
-
-          if [[ -z "$SETTINGS_FILE" ]]; then
-            echo "::error::Android Gradle settings file not found."
-            find "$WORKSPACE" -maxdepth 4 -type f | sort | head -200
-            exit 1
-          fi
-
-          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
-          echo "Android project: $PROJECT_DIR"
-          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
-
-          if [[ -f "$PROJECT_DIR/gradlew" ]]; then
-            chmod +x "$PROJECT_DIR/gradlew"
-            echo "gradle_command=wrapper" >> "$GITHUB_OUTPUT"
-          else
-            echo "gradle_command=installed" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Verify Android project files
-        shell: bash
-        env:
-          PROJECT_DIR: ${{ steps.project.outputs.project_dir }}
-        run: |
-          set -Eeuo pipefail
-          test -f "$PROJECT_DIR/settings.gradle" -o -f "$PROJECT_DIR/settings.gradle.kts"
-          test -f "$PROJECT_DIR/build.gradle" -o -f "$PROJECT_DIR/build.gradle.kts"
-          test -d "$PROJECT_DIR/app"
-          echo "Android project structure verified."
+          test -f settings.gradle.kts
+          test -f build.gradle.kts
+          test -f app/build.gradle.kts
+          test -f app/src/main/AndroidManifest.xml
+          echo "Building the checked-out repository root: $GITHUB_WORKSPACE"
 
       - name: Build debug APK
         shell: bash
-        env:
-          PROJECT_DIR: ${{ steps.project.outputs.project_dir }}
-          GRADLE_COMMAND: ${{ steps.project.outputs.gradle_command }}
         run: |
           set -Eeuo pipefail
-          cd "$PROJECT_DIR"
+          gradle --no-daemon --stacktrace clean assembleDebug
 
-          if [[ "$GRADLE_COMMAND" == "wrapper" ]]; then
-            ./gradlew --no-daemon --stacktrace clean assembleDebug
-          else
-            gradle --no-daemon --stacktrace -p "$PROJECT_DIR" clean assembleDebug
-          fi
-
-      - name: Find generated APK
+      - name: Verify generated APK
         id: apk
         shell: bash
-        env:
-          PROJECT_DIR: ${{ steps.project.outputs.project_dir }}
         run: |
           set -Eeuo pipefail
-          APK_FILE="$(find "$PROJECT_DIR" -type f -path '*/build/outputs/apk/*/*.apk' -print -quit || true)"
-
-          if [[ -z "$APK_FILE" ]]; then
-            echo "::error::No APK was generated."
-            exit 1
-          fi
-
+          APK_FILE="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK_FILE"
           echo "APK generated: $APK_FILE"
           echo "apk_path=$APK_FILE" >> "$GITHUB_OUTPUT"
 
