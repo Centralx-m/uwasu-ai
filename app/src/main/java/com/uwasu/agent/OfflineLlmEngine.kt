@@ -165,7 +165,7 @@ class OfflineLlmEngine(context: Context) {
     /**
      * Releases native resources. Reinitialize before asking again.
      */
-    fun close() {
+    fun close(onComplete: (() -> Unit)? = null) {
         executor.execute {
             ready = false
 
@@ -174,6 +174,12 @@ class OfflineLlmEngine(context: Context) {
 
             runCatching { engine?.close() }
             engine = null
+
+            if (onComplete != null) {
+                android.os.Handler(
+                    android.os.Looper.getMainLooper()
+                ).post(onComplete)
+            }
         }
     }
 
