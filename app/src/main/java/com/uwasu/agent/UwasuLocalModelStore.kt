@@ -63,8 +63,12 @@ class UwasuLocalModelStore(context: Context) {
 
         val temporary = File(modelDirectory, "$MODEL_FILE_NAME.tmp")
         val destination = File(modelDirectory, MODEL_FILE_NAME)
+        val backup = File(modelDirectory, "$MODEL_FILE_NAME.backup")
 
         try {
+            temporary.delete()
+            backup.delete()
+
             val input = appContext.contentResolver.openInputStream(uri)
                 ?: throw IOException("Android could not open the selected file.")
 
@@ -79,18 +83,29 @@ class UwasuLocalModelStore(context: Context) {
                 throw IOException("The selected model file is empty.")
             }
 
-            if (destination.exists() && !destination.delete()) {
-                throw IOException("Could not replace the previous model.")
+            // Keep the previous model until the new file is safely in place.
+            if (destination.exists() && !destination.renameTo(backup)) {
+                throw IOException("Could not safely preserve the previous model.")
             }
 
-            if (!temporary.renameTo(destination)) {
-                temporary.copyTo(destination, overwrite = true)
-                temporary.delete()
+            try {
+                if (!temporary.renameTo(destination)) {
+                    temporary.copyTo(destination, overwrite = false)
+                    temporary.delete()
+                }
+            } catch (replaceError: Exception) {
+                destination.delete()
+                if (backup.exists()) backup.renameTo(destination)
+                throw replaceError
             }
 
+            backup.delete()
             return inspect()
         } catch (error: Exception) {
             temporary.delete()
+            if (backup.exists() && !destination.exists()) {
+                backup.renameTo(destination)
+            }
             if (error is IOException) throw error
             throw IOException("Model import failed: ${error.message}", error)
         }
